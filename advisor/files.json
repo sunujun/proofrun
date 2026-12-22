@@ -1,0 +1,53 @@
+[
+  {
+    "path": "added_tokens.json",
+    "size": 707,
+    "oid": "b54f9135e44c1e81047e8d05cb027af8bc039eed"
+  },
+  {
+    "path": "config.json",
+    "size": 937,
+    "oid": "6c974b02334f2f5f68de4cb2796ee4fe80bfc712"
+  },
+  {
+    "path": "merges.txt",
+    "size": 1671853,
+    "oid": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+  },
+  {
+    "path": "model.safetensors",
+    "size": 335450584,
+    "oid": "853e66d7cf97b5aaa9a582ddc6f65f2244d483e1",
+    "lfs": {
+      "oid": "392e8d466d56100ada00eb82031fb854297fc9e389b7d303eba3af114e87bce2"
+    }
+  },
+  {
+    "path": "model.safetensors.index.json",
+    "size": 49731,
+    "oid": "e743a6a7d2ba4fd21b2256d739117cbf31345297"
+  },
+  {
+    "path": "special_tokens_map.json",
+    "size": 613,
+    "oid": "ac23c0aaa2434523c494330aeb79c58395378103"
+  },
+  {
+    "path": "tokenizer.json",
+    "size": 11422654,
+    "oid": "cd71f61a15a522601badb3dc960d800d9cb3766c",
+    "lfs": {
+      "oid": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    }
+  },
+  {
+    "path": "tokenizer_config.json",
+    "size": 9706,
+    "oid": "7345216a0785dc7086e8c245b2a9d3896ce2b756"
+  },
+  {
+    "path": "vocab.json",
+    "size": 2776833,
+    "oid": "4783fe10ac3adce15ac8f358ef5462739852c569"
+  }
+]

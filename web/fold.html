@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fold 검증 데모 · Proofrun</title>
+    <link rel="icon" href="/proof.svg" />
+    <link
+      rel="preload"
+      href="/kr.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/ibm-plex-sans-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script src="/appearance.js"></script>
+    <link rel="stylesheet" href="/workspace.css" />
+    <link rel="stylesheet" href="/design.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body class="demo">
+    <header>
+      <div class="frame demo-nav">
+        <div class="wordmark">
+          <a
+            id="home"
+            href="/"
+            aria-label="Proofrun 프로젝트로 돌아가기"
+            title="프로젝트로 돌아가기"
+          >
+            <svg class="ic" aria-hidden="true">
+              <use href="/icons.svg#ArrowLeft" />
+            </svg>
+            <span class="logo" aria-hidden="true"></span>Proofrun</a
+          >
+        </div>
+        <span class="where">검증 데모</span>
+        <nav aria-label="Fold 데모">
+          <button
+            id="history"
+            class="flat"
+            title="실행 기록"
+            aria-label="실행 기록"
+          >
+            <svg class="ic" aria-hidden="true">
+              <use href="/icons.svg#History" /></svg
+            ><span>실행 기록</span>
+          </button>
+          <button
+            id="rules"
+            class="flat"
+            title="검증 기준"
+            aria-label="검증 기준"
+          >
+            <svg class="ic" aria-hidden="true">
+              <use href="/icons.svg#BookOpen" /></svg
+            ><span>검증 기준</span>
+          </button>
+          <button id="theme" class="flat" aria-label="테마 전환"></button>
+        </nav>
+      </div>
+    </header>
+    <main class="frame" id="result" tabindex="-1"></main>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="summary">
+        <h2 id="heading"></h2>
+        <button id="close" aria-label="닫기" class="flat">
+          <svg class="ic" aria-hidden="true"><use href="/icons.svg#X" /></svg>
+        </button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

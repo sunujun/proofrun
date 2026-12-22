@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proofrun · 프로젝트 검증</title>
+    <link rel="icon" href="/proof.svg" />
+    <link
+      rel="preload"
+      href="/kr.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/ibm-plex-sans-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script src="/appearance.js"></script>
+    <link rel="stylesheet" href="/workspace.css" />
+    <link rel="stylesheet" href="/changes.css" />
+    <script type="module" src="/studio.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#work">검증 결과로 이동</a>
+    <div id="shell">
+      <aside id="rail" aria-label="프로젝트와 도구">
+        <div class="wordmark">
+          <a href="/"><span class="logo" aria-hidden="true"></span>Proofrun</a>
+          <button
+            id="hideNav"
+            title="사이드바 닫기"
+            aria-label="사이드바 닫기"
+          ></button>
+        </div>
+        <nav>
+          <div class="section-title">
+            <h2>프로젝트</h2>
+            <button id="add" title="프로젝트 등록" aria-label="프로젝트 등록">
+              ＋
+            </button>
+          </div>
+          <div id="projects"></div>
+          <div class="section-title"><h2>도구</h2></div>
+          <div id="toolbox"></div>
+        </nav>
+        <footer>
+          <a class="example" href="/fold.html"
+            ><svg aria-hidden="true" class="ic">
+              <use href="/icons.svg#PanelTop" /></svg
+            >Fold 검증 데모<svg aria-hidden="true" class="ic">
+              <use href="/icons.svg#ArrowRight" /></svg
+          ></a>
+          <button id="help">
+            <svg aria-hidden="true" class="ic">
+              <use href="/icons.svg#CircleHelp" /></svg
+            >사용법<span class="shortcut">?</span>
+          </button>
+          <div id="local">
+            <i></i><span>로컬 서버</span><code id="host"></code>
+          </div>
+        </footer>
+      </aside>
+      <button id="shade" aria-label="메뉴 닫기" tabindex="-1"></button>
+      <main>
+        <header>
+          <button
+            id="showNav"
+            aria-controls="rail"
+            aria-expanded="false"
+            aria-label="프로젝트 메뉴 열기"
+            class="flat"
+          ></button>
+          <div id="title"></div>
+          <button id="theme" class="flat" aria-label="테마 전환"></button>
+        </header>
+        <div id="work" tabindex="-1">
+          <div id="status" aria-live="polite"></div>
+          <div id="content"></div>
+        </div>
+      </main>
+    </div>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="summary">
+        <h2 id="heading"></h2>
+        <button id="close" class="flat" aria-label="닫기">✕</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div class="toast" id="toast" hidden role="status"></div>
+  </body>
+</html>

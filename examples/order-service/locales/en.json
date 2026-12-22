@@ -1,0 +1,13 @@
+{
+  "order": {
+    "title": "Orders",
+    "status": "{{user}}, we're preparing your order.",
+    "total": "Total: KRW %1$d",
+    "tracking": " ",
+    "legacy": "View old receipt"
+  },
+  "cart": {
+    "items": "{count, plural, one {# item} other {# items}}",
+    "empty": "Your cart is empty."
+  }
+}

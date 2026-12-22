@@ -1,0 +1,13 @@
+{
+  "order": {
+    "title": "주문 내역",
+    "status": "{{name}} 님, 주문하신 상품을 준비하고 있습니다.",
+    "total": "총 결제 금액 %1$d원",
+    "cancel": "주문 취소",
+    "tracking": "배송 조회"
+  },
+  "cart": {
+    "items": "{count, plural, other {#개}}",
+    "empty": "장바구니가 비어 있습니다."
+  }
+}

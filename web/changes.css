@@ -1,0 +1,52 @@
+.changes-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.changes-tools .search {
+  flex: 1 1 136px;
+  color: var(--ink);
+}
+.changes-tools input[type="search"] {
+  padding-right: 10px;
+}
+.changes-tools output {
+  font-weight: 600;
+  color: var(--detail);
+}
+.changes-list .file {
+  gap: 8px;
+  padding: 7px 0 7px 4px;
+}
+.changes-list .file[hidden] {
+  display: none;
+}
+.changes-list .file > span {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.changes-list button {
+  width: 32px;
+  height: 32px;
+}
+.changes-list .file button:hover .ic,
+.changes-empty .plain {
+  color: var(--accent);
+}
+.changes-empty .plain {
+  padding: 5px 4px;
+}
+@media (pointer: coarse) {
+  .changes-list button {
+    width: 44px;
+    height: 44px;
+  }
+  .changes-list .file {
+    padding-block: 2px;
+  }
+}
