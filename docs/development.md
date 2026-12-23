@@ -14,13 +14,17 @@
 | [web/](../web/) | 브라우저에서 직접 불러오는 JavaScript, CSS, 글꼴과 아이콘 |
 | [review.py](../review.py) · [tools/fold-checks.mjs](../tools/fold-checks.mjs) | Fold 검증과 저장된 성능 표본 집계 |
 | [orca_cli.py](../orca_cli.py) · [orca_bridge.py](../orca_bridge.py) · [orca_new.py](../orca_new.py) · [orca_deps.py](../orca_deps.py) | 로컬 워크트리 조회, 생성, 의존성 준비와 CLI |
+| [flow.py](../flow.py) · [flow_cli.py](../flow_cli.py) · [flow_retro.py](../flow_retro.py) | 작업 배정, 변경 파일 중복, 검증과 승인, 브랜치별 실패 추적 |
+| [lab.py](../lab.py) · [lab_cli.py](../lab_cli.py) · [lab_engine.py](../lab_engine.py) · [lab_worker.py](../lab_worker.py) | 실제 실행 불러오기, 평가 기록, 분류 지표와 선택형 MLX 추론 |
 | [orca_api.py](../orca_api.py) · [orca_merge.py](../orca_merge.py) | 연결과 검사 기록 테이블 생성, 임시 통합과 누락 검사 |
 
 ## DB 선택
 
 기본 설정은 저장소의 `.pg/`에 PostgreSQL 데이터와 접속 정보를 만들고 전용 Unix 소켓으로 연결합니다. 내장 DB의 설치와 실행에는 관리자 권한이 필요하지 않습니다. DB가 켜져 있을 때 `npm ci`를 다시 실행하면 사용 중인 바이너리가 교체되므로 먼저 서버와 DB를 종료하세요.
 
-별도 PostgreSQL을 사용하려면 **Proofrun만 사용하는 빈 데이터베이스**를 만들고 해당 접속 문자열을 `DATABASE_URL` 환경 변수에 설정하세요. 설치와 시작, 테스트에 같은 환경 변수를 적용합니다. 시작 시 [검증 테이블](../projects.sql)과 [Fold 테이블](../schema.sql)을 생성합니다. 기존 앱이나 운영 DB를 지정하지 마세요. 이 모드는 `./setup.sh`가 npm 설치를 건너뛰므로 아래 브라우저 테스트 전에는 `npm ci --include=dev`도 실행해야 합니다.
+별도 PostgreSQL을 사용하려면 **Proofrun만 사용하는 빈 데이터베이스**를 만들고 해당 접속 문자열을 `DATABASE_URL` 환경 변수에 설정하세요. 설치와 시작, 테스트에 같은 환경 변수를 적용합니다. 시작 시 [검증 테이블](../projects.sql), [Fold 테이블](../schema.sql), [모델 평가 테이블](../lab.sql), [작업 테이블](../flow.sql)을 생성합니다. 기존 앱이나 운영 DB를 지정하지 마세요. 이 모드는 `./setup.sh`가 npm 설치를 건너뛰므로 아래 브라우저 테스트 전에는 `npm ci --include=dev`도 실행해야 합니다.
+
+기존 설치에서는 서버를 다시 시작하면 DB가 갱신됩니다. 실행 목록을 열 때 대형 JSON 전체를 매번 읽지 않도록 PostgreSQL이 기존 실행에서 요약 열을 한 번 계산합니다. 기록이 많을수록 첫 시작은 더 걸릴 수 있습니다.
 
 ## Python 테스트
 
@@ -37,6 +41,7 @@ DB에 임시 프로젝트와 검증 기록을 생성합니다. 별도 복제본�
 ```bash
 npx playwright install chromium
 node tools/test-ui.mjs
+node tests/lab-ui.mjs
 ```
 
 ### Orca 병렬 검증

@@ -1,0 +1,29 @@
+source,case,test_failed,js_change_pct,fcp_change_pct,expected,model,choice,ms,input_tokens
+evidence,프로젝트 실행 #5,True,,,correctness,rules,correctness,0.0021,
+evidence,프로젝트 실행 #6,False,,,confirm,rules,confirm,0.0007,
+evidence,Orca 통합 검사 · 8eb0b44562e019f0,False,,,confirm,rules,confirm,0.0004,
+evidence,프로젝트 실행 #5,True,,,correctness,centroid,correctness,0.008,
+evidence,프로젝트 실행 #6,False,,,confirm,centroid,confirm,0.001,
+evidence,Orca 통합 검사 · 8eb0b44562e019f0,False,,,confirm,centroid,confirm,0.0006,
+evidence,프로젝트 실행 #5,True,,,correctness,qwen,correctness,438.76,836
+evidence,프로젝트 실행 #6,False,,,confirm,qwen,confirm,400.31,844
+evidence,Orca 통합 검사 · 8eb0b44562e019f0,False,,,confirm,qwen,confirm,373.62,844
+evidence,프로젝트 실행 #5,True,,,correctness,qwen2,correctness,409.17,1016
+evidence,프로젝트 실행 #6,False,,,confirm,qwen2,confirm,412.07,1004
+evidence,Orca 통합 검사 · 8eb0b44562e019f0,False,,,confirm,qwen2,confirm,427.98,1004
+custom,Fold · desktop,False,0.5864,0.0,confirm,rules,confirm,0.004,
+custom,Fold · mobile,False,0.5864,0.0,confirm,rules,confirm,0.0008,
+custom,Fold · mobile-4Mbps,False,0.5864,2.9412,confirm,rules,confirm,0.0006,
+custom,Fold · large,False,0.435,-4.3478,confirm,rules,confirm,0.0005,
+custom,Fold · desktop,False,0.5864,0.0,confirm,centroid,confirm,0.0077,
+custom,Fold · mobile,False,0.5864,0.0,confirm,centroid,confirm,0.0018,
+custom,Fold · mobile-4Mbps,False,0.5864,2.9412,confirm,centroid,confirm,0.0014,
+custom,Fold · large,False,0.435,-4.3478,confirm,centroid,confirm,0.0013,
+custom,Fold · desktop,False,0.5864,0.0,confirm,qwen,confirm,402.24,840
+custom,Fold · mobile,False,0.5864,0.0,confirm,qwen,confirm,379.62,840
+custom,Fold · mobile-4Mbps,False,0.5864,2.9412,confirm,qwen,confirm,377.84,852
+custom,Fold · large,False,0.435,-4.3478,confirm,qwen,confirm,378.38,840
+custom,Fold · desktop,False,0.5864,0.0,confirm,qwen2,confirm,427.0,1024
+custom,Fold · mobile,False,0.5864,0.0,confirm,qwen2,confirm,434.59,1024
+custom,Fold · mobile-4Mbps,False,0.5864,2.9412,confirm,qwen2,confirm,475.56,1056
+custom,Fold · large,False,0.435,-4.3478,confirm,qwen2,confirm,456.7,1040

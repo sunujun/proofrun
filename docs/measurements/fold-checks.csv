@@ -1,0 +1,12 @@
+stage,check,passed,failed,skipped,vitest_ms
+original,fold-input,145,0,0,4762
+original,fold-board,143,0,0,4726
+original,fold-sync,141,0,0,4654
+original,통합 결과,155,0,0,3718
+with_focus_online_test,replay-input,145,0,0,5164
+with_focus_online_test,replay-board,143,0,0,5254
+with_focus_online_test,fold-replay,142,0,0,4085
+with_focus_online_test,통합 결과,156,0,0,3708
+replay,run_4,137,4,0,4335.0
+replay,run_5,137,5,0,3648.0
+replay,run_6,142,0,0,3654.0

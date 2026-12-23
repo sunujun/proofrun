@@ -291,12 +291,25 @@ function choose(repo) {
       .map(
         (t, index) => `
     <div class="tree">
-      <label><input type="checkbox" data-index="${index}" ${selection.get(repo.id).has(t.id) ? "checked" : ""}>
+      <label><input type="checkbox" data-index="${index}" ${
+        selection.get(repo.id).has(t.id) ? "checked" : ""
+      }>
         <span><b>${h(t.name)}</b>
-        <span class="ref">${icon("GitBranch")}<code>${h(t.branch || t.head?.slice(0, 8))}</code></span>
-        <small>${icon("Cpu")}${h([t.agent, t.engine].filter(Boolean).join(" · ") || "도구 미지정")}</small></span>
+        <span class="ref">${icon("GitBranch")}<code>${h(
+          t.branch || t.head?.slice(0, 8),
+        )}</code></span>
+        <small>${icon("Cpu")}${h(
+          [t.agent, t.engine].filter(Boolean).join(" · ") || "도구 미지정",
+        )}</small></span>
       </label>
-      <details ${expanded.has(t.id) ? "open" : ""}><summary>${icon("ChevronDown")}미커밋 파일 ${t.files.length}개</summary>
+      <a class="tasks" href="/lab.html#tasks/${encodeURIComponent(
+        t.id,
+      )}" aria-label="${h(t.name)} ${h(
+        t.branch || t.head?.slice(0, 8),
+      )} 에이전트 작업">작업 보기${icon("ArrowUpRight")}</a>
+      <details ${expanded.has(t.id) ? "open" : ""}><summary>${icon(
+        "ChevronDown",
+      )}미커밋 파일 ${t.files.length}개</summary>
       <code class="location">${h(t.path)}</code></details>
     </div>`,
       )
@@ -336,24 +349,34 @@ async function refresh() {
   try {
     const data = await request();
     groups = data.groups;
-    // Follow the newest run unless the user has opened an older record.
-    if (active && history.find((r) => r.repo === active.repo)?.id === active.id)
-      active = data.history.find((r) => r.repo === active.repo);
-    history = data.history;
-    // A link to a local result should also restore its selection, never start a run.
     const query = new URLSearchParams(location.search);
     const linkedId = query.get("run");
-    if (!current) {
+    // Keep an evidence link pinned even if a newer run arrives on refresh.
+    if (
+      !linkedId &&
+      active &&
+      history.find((r) => r.repo === active.repo)?.id === active.id
+    )
+      active = data.history.find((r) => r.repo === active.repo);
+    history = data.history;
+    if (linkedId) {
       const linked = history.find((run) => run.id === linkedId);
-      if (linked && groups.some((r) => r.id === linked.repo)) {
-        active = linked;
+      if (!linked || !groups.some((r) => r.id === linked.repo)) {
+        current = active = null;
+        $("panels").hidden = $("connection").hidden = true;
+        $("live").textContent = "";
+        problem("연결된 저장소의 최근 실행 목록에 이 기록이 없습니다.");
+        $("welcome").hidden = false;
+        $("welcome").innerHTML =
+          '<a class="flow" href="/orca.html">Orca 목록 열기 →</a>';
+        return;
+      }
+      active = linked;
+      if (!current)
         selection.set(
           linked.repo,
           new Set(linked.individual.map((item) => item.id)),
         );
-      } else if (linkedId) {
-        problem("이 기록은 최근 실행 목록에 없습니다. 최신 결과를 표시합니다.");
-      }
     }
     const note =
       data.note ||
@@ -367,8 +390,21 @@ async function refresh() {
     $("live").textContent = "";
     if (groups.length) {
       const saved = window.history.state;
+      // A worktree link from Flow identifies a project. Never substitute the
+      // most recently tested repository without telling the user.
+      const tree = !current && !linkedId && query.get("tree");
+      const group =
+        tree && groups.find((g) => g.trees.some((t) => t.id === tree));
+      if (tree && !group)
+        problem(
+          "이 작업 폴더는 Orca에 연결되지 않았습니다. 저장소를 확인하거나 연결 방법을 열어 보세요.",
+        );
       const requested =
-        current?.id ?? active?.repo ?? query.get("repo") ?? saved?.repo;
+        current?.id ??
+        active?.repo ??
+        group?.id ??
+        query.get("repo") ??
+        saved?.repo;
       const preferred = groups.find((r) => r.id === requested);
       if (requested && !preferred)
         problem(
@@ -381,12 +417,26 @@ async function refresh() {
         groups[0];
       if (!current && saved?.repo === repo.id && Array.isArray(saved.trees))
         selection.set(repo.id, new Set(saved.trees.slice(0, 6)));
+      else if (group) {
+        const source = group.trees.find((t) => t.id === tree);
+        const peers = group.trees.filter(
+          (t) => t.engine === source.engine && t !== source,
+        );
+        selection.set(
+          group.id,
+          new Set([tree, ...peers.slice(0, 5).map((t) => t.id)]),
+        );
+      } else if (tree) {
+        selection.set(repo.id, new Set());
+      }
       closeChoice();
       $("chooser").innerHTML = `<span class="choice">${icon("Folder")}
          <select aria-label="저장소" id="repository">${groups
            .map(
              (r, i) =>
-               `<option value="${i}" ${r === repo ? "selected" : ""}>${h(r.name)}</option>`,
+               `<option value="${i}" ${r === repo ? "selected" : ""}>${h(
+                 r.name,
+               )}</option>`,
            )
            .join("")}</select>${icon("ChevronDown")}</span>`;
       enhanceChoices($("chooser"));
@@ -396,8 +446,7 @@ async function refresh() {
         saveLocation();
       });
       choose(repo);
-      if (linkedId && active?.id !== linkedId) saveLocation(!!preferred);
-      else if (requested && !preferred) saveLocation();
+      if (requested && !preferred) saveLocation();
     } else {
       current = active = null;
       $("welcome").innerHTML = `<h2>먼저 워크트리를 연결하세요</h2>${guide}`;

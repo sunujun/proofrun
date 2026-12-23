@@ -8,6 +8,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import flow
+import lab
 import orca_api
 import project_api
 import review
@@ -18,6 +20,8 @@ import workspace
 async def lifespan(app):
     review.initialize()
     project_api.init()
+    lab.init()
+    flow.init()
     orca_api.init()
     try:
         yield
@@ -31,6 +35,8 @@ app.add_middleware(
 )
 busy = Lock()
 app.include_router(project_api.api)
+app.include_router(lab.api)
+app.include_router(flow.api)
 app.include_router(orca_api.api)
 
 

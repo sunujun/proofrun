@@ -189,12 +189,14 @@ function drawChart(r, navigate, view) {
   function jump(t) {
     hide();
     navigate("tests");
+    const previousPage = Number($("rows")?.dataset.page || 0);
+    $("rows")?.revealTest?.(t.index);
     let item = $("case-" + t.index);
     // The file bar represents the sum of every test in the file. A partial
     // match would show a different time and pass count from the selected bar.
     if (
       data === files &&
-      item?.closest("details").querySelectorAll("article").length !== t.count
+      Number(item?.closest("details").dataset.total) !== t.count
     )
       item = null;
     if (!item && $("query")) {
@@ -215,10 +217,12 @@ function drawChart(r, navigate, view) {
           query.value = savedQuery;
           filter.value = savedFilter;
           filter.dispatchEvent(new Event("change"));
+          $("rows")?.setPage?.(previousPage);
           query.focus({ preventScroll: true });
           $("section").scrollIntoView({ block: "start" });
         },
       );
+      $("rows")?.revealTest?.(t.index);
       item = $("case-" + t.index);
     }
     if (!item) return;
@@ -438,16 +442,31 @@ export function testList(b, r) {
  </div>
  <div class="query-state" hidden><output id="matchCount" for="query filter"></output>
  <button id="clearTests" class="plain">${icon("X")}조건 지우기</button></div>
- <div id="rows"></div>`;
+ <div class="result-pages" hidden><span role="status"></span><div><button type="button" id="resultsPrev">이전</button><button type="button" id="resultsNext">다음</button></div></div>
+ <div id="rows"></div>
+ <div class="result-pages more-pages" hidden><span></span><div><button type="button">이전</button><button type="button">다음</button></div></div>`;
   enhanceChoices(b);
   const expand = $("expand");
   const state = b.querySelector(".query-state"),
     count = $("matchCount");
+  const list = $("rows");
+  const pagers = [...b.querySelectorAll(".result-pages")];
+  const firstIndex = new Map();
+  const tests = r.tests.map((t, index) => {
+    if (!firstIndex.has(t.file)) firstIndex.set(t.file, index);
+    return {
+      ...t,
+      index,
+      search: (t.file + " " + t.name).normalize().toLowerCase(),
+    };
+  });
   const update = () => {
-    const open =
-      b.querySelector("#rows").querySelectorAll("details:not([open])").length >
-      0;
-    expand.title = open ? "모두 펼치기" : "모두 접기";
+    const open = !!list.querySelector("details:not([open])");
+    const label =
+      (pagers[0].hidden ? "" : "현재 구간 ") +
+      (open ? "모두 펼치기" : "모두 접기");
+    if (expand.title === label) return;
+    expand.title = label;
     expand.setAttribute("aria-label", expand.title);
     expand.innerHTML = icon(open ? "Expand" : "Collapse");
   };
@@ -458,9 +477,7 @@ export function testList(b, r) {
     const bars = $("bars");
     if (!bars || !bars.children.length) return;
     const file = $("fileMode")?.getAttribute("aria-pressed") === "true";
-    const idx = file
-      ? r.tests.findIndex((t) => t.file === r.tests[index].file)
-      : index;
+    const idx = file ? firstIndex.get(tests[index].file) : index;
     bars
       .querySelector('[data-test="' + idx + '"]')
       ?.classList.toggle("is-active", active);
@@ -476,27 +493,32 @@ export function testList(b, r) {
       });
     update();
   };
+  const limit = 160;
+  let pages = [],
+    position = 0,
+    totalMatches = 0,
+    sort,
+    reason;
+  const severity = (tests) =>
+    tests.some((t) => t.status === "failed")
+      ? 0
+      : tests.some((t) => t.status === "skipped")
+        ? 1
+        : 2;
   const fill = () => {
     dismissUndo();
     const q = $("query").value.trim().normalize().toLowerCase(),
       f = $("filter").value;
     const grouped = new Map();
     let matches = 0;
-    r.tests.forEach((t, i) => {
+    tests.forEach((t) => {
       if (f && (f === "unstable" ? !t.unstable : f !== t.status)) return;
-      if (q && !(t.file + " " + t.name).normalize().toLowerCase().includes(q))
-        return;
+      if (q && !t.search.includes(q)) return;
       matches++;
       if (!grouped.has(t.file)) grouped.set(t.file, []);
-      grouped.get(t.file).push({ ...t, index: i });
+      grouped.get(t.file).push(t);
     });
-    const severity = (tests) =>
-      tests.some((t) => t.status === "failed")
-        ? 0
-        : tests.some((t) => t.status === "skipped")
-          ? 1
-          : 2;
-    const sort = $("sort").value;
+    sort = $("sort").value;
     const total = (rows) => rows.reduce((sum, t) => sum + t.durationMs, 0);
     const groupRows = [...grouped].sort((a, b) =>
       sort === "time"
@@ -515,7 +537,7 @@ export function testList(b, r) {
 
     state.hidden = !q && !f;
     count.textContent = `전체 ${n(r.tests.length)}개 중 ${n(matches)}개`;
-    const reason =
+    reason =
       !q && f
         ? {
             failed: "실패한 테스트가 없습니다.",
@@ -524,9 +546,45 @@ export function testList(b, r) {
             passed: "통과한 테스트가 없습니다.",
           }[f]
         : "검색 조건에 맞는 테스트가 없습니다.";
-    $("rows").innerHTML =
-      groupRows
-        .map(([file, rows], i) => {
+    // Keep files together unless a single file exceeds a page. The file
+    // heading and the chart always describe the full matching group.
+    totalMatches = matches;
+    pages = [];
+    let seen = 0;
+    for (const [file, rows] of groupRows) {
+      for (let offset = 0; offset < rows.length; offset += limit) {
+        const subset = rows.slice(offset, offset + limit);
+        let page = pages.at(-1);
+        if (!page || page.size + subset.length > limit) {
+          page = { groups: [], size: 0, first: seen + 1 };
+          pages.push(page);
+        }
+        page.groups.push({ file, rows, offset, subset });
+        page.size += subset.length;
+        seen += subset.length;
+      }
+    }
+    renderPage(0);
+    if (!matches && !state.hidden) {
+      list.querySelector(".hint").scrollIntoView({ block: "nearest" });
+    }
+  };
+  function renderPage(index) {
+    position = index;
+    list.dataset.page = String(position);
+    const page = pages[position];
+    for (const pager of pagers) {
+      pager.hidden = pages.length < 2;
+      if (pager.hidden) continue;
+      pager.querySelector("span").textContent =
+        `${n(page.first)}–${n(page.first + page.size - 1)} / ${n(totalMatches)}개`;
+      pager.querySelector("button:first-child").disabled = index === 0;
+      pager.querySelector("button:last-child").disabled =
+        index === pages.length - 1;
+    }
+    list.innerHTML =
+      (page?.groups || [])
+        .map(({ file, rows, offset, subset }, i) => {
           const passed = rows.filter((t) => t.status === "passed").length;
           const state = ["failed", "skipped", "passed"][severity(rows)];
           const ratio =
@@ -536,11 +594,15 @@ export function testList(b, r) {
           const duration = rows.reduce((total, t) => total + t.durationMs, 0);
           const open =
             state !== "passed" ||
-            q ||
-            f ||
+            !b.querySelector(".query-state").hidden ||
+            pages.length > 1 ||
             (i === 0 && (rows.length <= 8 || sort !== "status"));
-          return `<details ${open ? "open" : ""}><summary>${icon("ChevronDown")}<span class="source">${shortPath(file)}</span><span class="ratio ${state}" aria-label="통과 ${passed}개, 전체 ${rows.length}개">${ratio}</span><time title="표시된 테스트 시간의 합계">${sec(duration)}</time></summary>
-   ${rows
+          const part =
+            rows.length > subset.length
+              ? `<span class="file-slice">파일 내 ${n(offset + 1)}–${n(offset + subset.length)}번째</span>`
+              : "";
+          return `<details data-total="${rows.length}" ${open ? "open" : ""}><summary>${icon("ChevronDown")}<span class="source">${shortPath(file)}${part}</span><span class="ratio ${state}" aria-label="통과 ${passed}개, 전체 ${rows.length}개">${ratio}</span><time title="검색에 해당하는 파일 내 테스트 시간의 합계">${sec(duration)}</time></summary>
+   ${subset
      .map(
        (
          t,
@@ -554,12 +616,36 @@ export function testList(b, r) {
     $("rows")
       .querySelectorAll("details")
       .forEach((el) => (el.ontoggle = update));
-    expand.disabled = !groupRows.length;
+    expand.disabled = !totalMatches;
     update();
-    if (!matches && !state.hidden) {
-      $("rows").querySelector(".hint").scrollIntoView({ block: "nearest" });
-    }
+  }
+  list.setPage = (i) => {
+    if (i >= 0 && i < pages.length && position !== i) renderPage(i);
   };
+  list.revealTest = (index) => {
+    if (list.querySelector("#case-" + index)) return;
+    const page = pages.findIndex((p) =>
+      p.groups.some((group) =>
+        group.subset.some((test) => test.index === index),
+      ),
+    );
+    list.setPage(page);
+  };
+  for (const pager of pagers) {
+    pager.querySelectorAll("button").forEach(
+      (button, i) =>
+        (button.onclick = () => {
+          list.setPage(position + (i ? 1 : -1));
+          if (pager !== pagers[0]) {
+            const target = pagers[0].querySelectorAll("button");
+            target[target[i].disabled ? 1 - i : i].focus({
+              preventScroll: true,
+            });
+            $("section").scrollIntoView({ block: "start" });
+          }
+        }),
+    );
+  }
   $("query").oninput = $("filter").onchange = $("sort").onchange = fill;
   $("clearTests").onclick = () => {
     $("query").value = "";

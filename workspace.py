@@ -127,7 +127,7 @@ def forget(key):
 def projects():
     with review.connect() as db:
         rows = db.execute("""SELECT key,label,engine,baseline,folder,latest.id,latest.verdict,latest.started
-            FROM proof_projects p LEFT JOIN LATERAL (SELECT id,report->>'verdict' AS verdict,started FROM proof_runs r
+            FROM proof_projects p LEFT JOIN LATERAL (SELECT id,run_verdict AS verdict,started FROM proof_runs r
             WHERE r.project=p.key ORDER BY id DESC LIMIT 1) latest ON TRUE ORDER BY created ASC""").fetchall()
     return [
         {
@@ -185,8 +185,9 @@ def set_baseline(key, number=None):
 def history(key):
     with review.connect() as db:
         rows = db.execute(
-            """SELECT id,started,report->>'verdict',report->>'ref',report->'counts',report->>'engine',
-            report->'durationMs',report->>'trigger',report->'repeat' FROM proof_runs WHERE project=%s ORDER BY id DESC LIMIT 100""",
+            """SELECT id,started,run_verdict,run_ref,run_counts,run_engine,
+            run_duration,run_trigger,run_repeat FROM proof_runs
+            WHERE project=%s ORDER BY id DESC LIMIT 100""",
             (key,),
         ).fetchall()
     return [
@@ -298,6 +299,7 @@ def recommend(counts, delta, repeat=1):
     return {
         "model": result["model"],
         "cached": result["cached"],
+        "elapsedMs": None if result["cached"] else result.get("elapsedMs"),
         "accepted": result["accepted"],
         "choice": result["choice"],
         "action": action,

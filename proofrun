@@ -15,6 +15,8 @@ if [ ! -x "$ROOT/.venv/bin/python" ]; then
 fi
 case "${1:-}" in
   orca) shift; exec "$ROOT/.venv/bin/python" "$ROOT/orca_cli.py" "$@" ;;
+  lab) shift; exec "$ROOT/.venv/bin/python" "$ROOT/lab_cli.py" "$@" ;;
+  flow) shift; exec "$ROOT/.venv/bin/python" "$ROOT/flow_cli.py" "$@" ;;
   perf) shift; exec "$ROOT/.venv/bin/python" "$ROOT/perf_lab.py" "$@" ;;
   locale) shift; exec "$ROOT/.venv/bin/python" "$ROOT/locale_audit.py" "$@" ;;
 esac

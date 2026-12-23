@@ -3005,3 +3005,35 @@ dialog .toast {
     height: clamp(110px, 89dvh - 388px, 300px);
   }
 }
+.result-pages:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.result-pages > div {
+  display: flex;
+  gap: 5px;
+}
+.result-pages button {
+  padding: 6px 11px;
+}
+.file-slice {
+  display: block;
+  font:
+    450 12px/1.65 Plex,
+    Pretendard,
+    sans-serif;
+  color: var(--muted);
+}
+@media (max-width: 480px) {
+  .result-pages button {
+    min-height: 38px;
+  }
+  .result-pages:not([hidden]) {
+    font-size: 12px;
+  }
+}

@@ -204,3 +204,74 @@ def test_changes_counts_all_transitions_once():
         "other": 3,
     }
     assert not any(ws.changes(previous, previous).values())
+
+
+def test_navigation_migrates_existing_reports_and_keeps_task_links(monkeypatch):
+    """Recreate the old schema inside a disposable transaction, never in public."""
+    import secrets
+    from contextlib import nullcontext
+
+    from psycopg import sql
+
+    import flow
+
+    with review.connect() as db, db.transaction(force_rollback=True):
+        schema = sql.Identifier("history_" + secrets.token_hex(6))
+        db.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
+        db.execute(sql.SQL("SET LOCAL search_path TO {}").format(schema))
+        monkeypatch.setattr(review, "connect", lambda: nullcontext(db))
+        db.execute("""
+            CREATE TABLE proof_projects(
+                key text PRIMARY KEY,label text,folder text,engine text,baseline bigint,
+                created timestamptz DEFAULT now()
+            );
+            CREATE TABLE proof_runs(
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                project text REFERENCES proof_projects(key) ON DELETE CASCADE,
+                started timestamptz NOT NULL DEFAULT now(),report jsonb NOT NULL
+            );
+            INSERT INTO proof_projects(key,label,folder,engine) VALUES('old','example','/example','unittest');
+        """)
+        fields = {
+            "verdict": "pass",
+            "ref": "worktree",
+            "counts": {"total": 2500, "passed": 2500},
+            "engine": "unittest",
+            "durationMs": 178.5,
+            "trigger": "agent:1:1",
+            "repeat": 3,
+        }
+        original = ws.save(
+            "old",
+            {
+                **fields,
+                "source": {"branch": "topic"},
+                "tests": [
+                    {"name": f"case-{i}", "status": "passed"} for i in range(2500)
+                ],
+            },
+        )
+        flow.init()
+        db.execute(
+            """INSERT INTO proof_flow_tasks (project,label,role,notes,status,files,scope,run)
+            VALUES('old','test','agent','','approved','{}','old',%s)""",
+            (original["id"],),
+        )
+        for _ in range(2):
+            ws.initialize()
+            flow.init()
+        assert ws.history("old") == [
+            dict(fields, id=original["id"], created=original["created"])
+        ]
+        assert ws.get_run("old", original["id"]) == original
+        assert ws.projects()[0]["latest"] == original["id"]
+        assert db.execute("SELECT run,verdict FROM proof_flow_tasks").fetchone() == (
+            original["id"],
+            "pass",
+        )
+        db.execute("""INSERT INTO proof_runs(project,report)
+            SELECT 'old','{"verdict":"error","durationMs":0}' FROM generate_series(1,101)""")
+        rows = ws.history("old")
+        assert len(rows) == 100 and rows[-1]["id"] == original["id"] + 2
+        assert rows[0]["durationMs"] == 0 and rows[0]["repeat"] is None
+        assert ws.projects()[0]["verdict"] == "error"

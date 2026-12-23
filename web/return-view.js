@@ -19,6 +19,7 @@ export function captureWorkspace({ selected, report, tab, inspected, panels }) {
     query: tests?.querySelector("#query")?.value,
     filter: tests?.querySelector("#filter")?.value,
     sort: tests?.querySelector("#sort")?.value,
+    resultsPage: Number(tests?.querySelector("#rows")?.dataset.page || 0),
     changeQuery: panels.get("changed")?.querySelector("#changeQuery")?.value,
     expanded: tests
       ? [...tests.querySelectorAll("#rows details")].map((el) => el.open)
@@ -39,6 +40,7 @@ export function takeWorkspace() {
     if (
       !value ||
       (document.referrer !== location.origin + "/fold.html" &&
+        document.referrer !== location.origin + "/lab.html" &&
         performance.getEntriesByType("navigation")[0]?.type !== "back_forward")
     )
       return;
@@ -66,9 +68,12 @@ export function restoreWorkspace(saved, navigate) {
       $("sort").value = saved.sort;
       syncChoice($("sort"));
       $("filter").dispatchEvent(new Event("change"));
-      document.querySelectorAll("#rows details").forEach((el, i) => {
-        el.open = !!saved.expanded?.[i];
-      });
+      if (Number.isSafeInteger(saved.resultsPage))
+        $("rows")?.setPage?.(saved.resultsPage);
+      if (saved.expanded)
+        document.querySelectorAll("#rows details").forEach((el, i) => {
+          el.open = !!saved.expanded[i];
+        });
     }
   }
   if (saved.changeQuery) {

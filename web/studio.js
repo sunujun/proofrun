@@ -107,14 +107,17 @@ $("rail").addEventListener("transitionend", (event) => {
 });
 narrow.addEventListener("change", resizeNav);
 resizeNav();
-document.querySelector(".example").addEventListener("click", (e) => {
-  if (e.defaultPrevented || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey)
-    return;
-  dismiss();
-  rememberWorkspace(
-    captureWorkspace({ selected, report, tab, inspected, panels }),
-  );
-});
+for (const link of document.querySelectorAll(
+  '#rail a[href="/lab.html"], .example',
+))
+  link.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey)
+      return;
+    dismiss();
+    rememberWorkspace(
+      captureWorkspace({ selected, report, tab, inspected, panels }),
+    );
+  });
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) takeWorkspace();
 });
@@ -135,7 +138,15 @@ function aside() {
           fresh: "기록 없음",
         }[state];
         const current = selected === p.key;
-        return `<button data-key="${h(p.key)}" aria-pressed="${current}" title="${h(p.label)} · ${label[p.engine]} · ${result}">${icon(current ? "FolderOpen" : "Folder")}<span class="pname">${h(p.label)}</span>${live ? icon("Activity") : ""}<i role="img" aria-label="${result}" class="dot ${state}"></i></button>`;
+        return `<button data-key="${h(
+          p.key,
+        )}" aria-pressed="${current}" title="${h(p.label)} · ${
+          label[p.engine]
+        } · ${result}">${icon(
+          current ? "FolderOpen" : "Folder",
+        )}<span class="pname">${h(p.label)}</span>${
+          live ? icon("Activity") : ""
+        }<i role="img" aria-label="${result}" class="dot ${state}"></i></button>`;
       })
       .join("") || '<button id="start">프로젝트 등록</button>';
   if ($("start"))
@@ -152,7 +163,11 @@ function aside() {
   $("toolbox").innerHTML = tools
     .map(
       ([id, ic, text]) =>
-        `<button data-tool="${id}" ${!project ? "disabled" : ""}>${icon(ic)}${text}${id === "watch" && isWatching() ? "<em>켜짐</em>" : ""}</button>`,
+        `<button data-tool="${id}" ${!project ? "disabled" : ""}>${icon(
+          ic,
+        )}${text}${
+          id === "watch" && isWatching() ? "<em>켜짐</em>" : ""
+        }</button>`,
     )
     .join("");
   document.querySelectorAll("[data-tool]").forEach(
@@ -256,6 +271,7 @@ async function select(
   if (key !== selected || fromHistory) dismissToast();
   const token = ++generation;
   changing = true;
+  lockActions();
   $("work").setAttribute("aria-busy", "true");
   let registry = globalState,
     target = key;
@@ -276,12 +292,29 @@ async function select(
         : await api("/" + target + "/runs/" + id);
     if (token !== generation) return;
     const sameProject = project && selected === target;
+    const follow = sameProject && report && r && !nextTab && !savedView;
+    const input = document.activeElement;
+    const caret =
+      follow && ["query", "changeQuery"].includes(input?.id)
+        ? [
+            input.id,
+            input.selectionStart,
+            input.selectionEnd,
+            input.selectionDirection,
+          ]
+        : null;
     const view =
       savedView?.key === target && savedView?.report === r?.id
         ? savedView
-        : sameProject && report && report.id === r?.id && !nextTab
+        : follow
           ? captureWorkspace({ selected, report, tab, inspected, panels })
           : null;
+    if (follow && report.id !== r.id) {
+      // Row numbers belong to the old run. Keep the user's filters, not its indices.
+      view.expanded = undefined;
+      view.resultsPage = 0;
+      view.firstBar = undefined;
+    }
     const previousRef = sameProject && $("ref")?.value;
     globalState = registry;
     selected = target;
@@ -301,12 +334,19 @@ async function select(
       return;
     }
     try {
+      sessionStorage.setItem("proof.activeProject", selected);
       localStorage.setItem("proof.project", selected);
     } catch {}
     if (!reuse) aside();
     render(reuse, previousRef, view);
-    if (view) restoreWorkspace(view, navigate);
-    else if (
+    if (view) {
+      restoreWorkspace(view, navigate);
+      if (caret && !$("modal").open) {
+        const [id, ...range] = caret;
+        $(id)?.focus({ preventScroll: true });
+        $(id)?.setSelectionRange(...range);
+      }
+    } else if (
       (fromHistory || (key && !sameProject && token > 1)) &&
       !$("modal").open
     )
@@ -350,6 +390,7 @@ async function select(
   } finally {
     if (token === generation) {
       changing = false;
+      lockActions();
       $("work").removeAttribute("aria-busy");
     }
   }
@@ -357,17 +398,41 @@ async function select(
 function header(previousRef) {
   const s = project.source;
   const branch = s.git
-    ? `<span class="branch" title="${h(s.branch || "HEAD")}">${icon("GitBranch")}<code>${h(s.branch || "HEAD")}</code></span>`
+    ? `<span class="branch" title="${h(s.branch || "HEAD")}">${icon(
+        "GitBranch",
+      )}<code>${h(s.branch || "HEAD")}</code></span>`
     : "";
   $("title").innerHTML = `<div class="pagehead">
-    <div class="identity"><h1 title="${h(project.label)}">${h(project.label)}</h1><button id="settings" title="프로젝트 설정" class="flat" aria-label="설정">${icon("Settings2")}</button>${branch}</div>
-    <div class="actions"><div class="choice">${icon("HardDrive")}<select id="ref" aria-label="실행 대상"><option value="worktree">작업 폴더</option>${s.head ? '<option value="HEAD">최근 커밋</option>' : ""}</select>${icon("ChevronDown")}</div>
-    <button class="primary" id="run" title="검증 실행 (⌘ Enter)">${icon("Play")}검증 실행<kbd>${/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"} ↵</kbd></button></div></div>`;
+    <div class="identity"><h1 title="${h(project.label)}">${h(
+      project.label,
+    )}</h1><button id="settings" title="프로젝트 설정" class="flat" aria-label="설정">${icon(
+      "Settings2",
+    )}</button>${branch}</div>
+    <div class="actions"><div class="choice">${icon(
+      "HardDrive",
+    )}<select id="ref" aria-label="실행 대상"><option value="worktree">작업 폴더</option>${
+      s.head ? '<option value="HEAD">최근 커밋</option>' : ""
+    }</select>${icon("ChevronDown")}</div>
+    <button class="primary" id="run" title="검증 실행 (⌘ Enter)">${icon(
+      "Play",
+    )}검증 실행<kbd>${
+      /Mac/.test(navigator.platform) ? "⌘" : "Ctrl"
+    } ↵</kbd></button></div></div>`;
   if (previousRef === "HEAD" && s.head) $("ref").value = previousRef;
   enhanceChoices($("title"));
   $("settings").onclick = () => register(project, select);
   $("run").onclick = () => launch(1, $("ref").value);
   document.title = project.label + " · Proofrun";
+}
+function lockActions() {
+  const locked =
+    changing || !!globalState.busy[selected] || starting.has(selected);
+  if ($("settings")) $("settings").disabled = changing;
+  for (const b of document.querySelectorAll("#toolbox [data-tool]"))
+    b.disabled = changing || !project;
+  if ($("pin") && !$("pin").hasAttribute("aria-busy"))
+    $("pin").disabled = locked;
+  if ($("run")) $("run").disabled = locked;
 }
 function updateStatus() {
   const state =
@@ -381,18 +446,16 @@ function updateStatus() {
       ? "완료되면 여기에 결과가 표시됩니다."
       : "실행 대상을 선택한 뒤 검증 실행을 누르세요.";
   }
-  if ($("pin") && !$("pin").hasAttribute("aria-busy"))
-    $("pin").disabled = !!state;
-  if ($("run")) {
-    $("run").disabled = !!state;
-    $("run").setAttribute("aria-busy", String(!!state));
-  }
+  lockActions();
+  $("run")?.setAttribute("aria-busy", String(!!state));
   if ($("ref") && $("ref").disabled !== !!state) {
     $("ref").disabled = !!state;
     syncChoice($("ref"));
   }
   let message = state
-    ? `<div class="notice">${icon("RefreshCw")}${h(state.step)} · ${state.elapsed}초</div>`
+    ? `<div class="notice">${icon("RefreshCw")}${h(state.step)} · ${
+        state.elapsed
+      }초</div>`
     : globalState.watchErrors?.[selected]
       ? `<div class="notice">${h(globalState.watchErrors[selected])}</div>`
       : isWatching()
@@ -447,8 +510,21 @@ function render(reuse, previousRef, view) {
       ? headline(r, project)
       : '<section class="empty" id="onboarding"><h2></h2><p></p></section>') +
     `<div class="desk ${r ? "" : "no-report"}"><section class="core">
- ${r?.tests.length ? timeChart() : ""}<div class="tabs">${names.map(([id, t, count]) => `<button data-tab="${id}" aria-pressed="${tab === id}">${t}${count != null ? `<small>${count}</small>` : ""}</button>`).join("")}<button id="toSummary" title="맨 위로" aria-label="검증 결과 맨 위로">${icon("ArrowUp")}</button></div>
- <div id="section" tabindex="-1"></div></section>${r ? inspector(r, project) : ""}</div>`;
+ ${r?.tests.length ? timeChart() : ""}<div class="tabs">${names
+   .map(
+     ([id, t, count]) =>
+       `<button data-tab="${id}" aria-pressed="${tab === id}">${t}${
+         count != null ? `<small>${count}</small>` : ""
+       }</button>`,
+   )
+   .join(
+     "",
+   )}<button id="toSummary" title="맨 위로" aria-label="검증 결과 맨 위로">${icon(
+   "ArrowUp",
+ )}</button></div>
+ <div id="section" tabindex="-1"></div></section>${
+   r ? inspector(r, project) : ""
+ }</div>`;
   updateStatus();
   document.querySelectorAll("[data-tab]").forEach(
     (b) =>
@@ -514,10 +590,18 @@ function section() {
           const current = r?.id === item.id;
           const pinned = project.baseline === item.id;
           const date = dt(item.created);
-          return `<button class="history" data-run="${item.id}" aria-current="${current}">
-          <b>#${item.id}${pinned ? " 기준" : ""}${current ? "<small>보는 중</small>" : ""}</b>
-          <span>${refName(item)}${item.repeat > 1 ? " ×" + item.repeat : ""}<small>${date}</small></span>
-          <span>${item.counts.passed} / ${item.counts.total}</span>${badge(item.verdict)}</button>`;
+          return `<button class="history" data-run="${
+            item.id
+          }" aria-current="${current}">
+          <b>#${item.id}${pinned ? " 기준" : ""}${
+            current ? "<small>보는 중</small>" : ""
+          }</b>
+          <span>${refName(item)}${
+            item.repeat > 1 ? " ×" + item.repeat : ""
+          }<small>${date}</small></span>
+          <span>${item.counts.passed} / ${item.counts.total}</span>${badge(
+            item.verdict,
+          )}</button>`;
         })
         .join("") || '<p class="hint">아직 실행 기록이 없습니다.</p>';
     b.querySelectorAll("[data-run]").forEach(
@@ -537,7 +621,11 @@ function section() {
   }
   testList(b, r);
 }
-async function launch(repeat, ref) {
+async function launch(repeat, ref, owner = selected) {
+  if (!project || owner !== selected || changing) {
+    fail(Error("프로젝트를 다시 확인한 뒤 검사를 시작하세요."));
+    return;
+  }
   if (globalState.busy[selected] || starting.has(selected))
     return toast("이미 검증 중입니다.");
   const key = selected;
@@ -566,22 +654,26 @@ async function launch(repeat, ref) {
   }
 }
 function toolsHandler(tool) {
-  if (!project) return;
+  if (!project || changing) return;
+  const owner = selected;
   openTool(tool, {
     project,
     report,
     watching: isWatching(),
-    launch,
+    launch: (repeat, ref) => launch(repeat, ref, owner),
     refresh,
   });
 }
+let refreshSerial = 0;
 async function refresh() {
   if (changing) return;
+  const serial = ++refreshSerial;
   const key = selected,
     old = globalState,
     seq = generation;
   const g = await api();
-  if (key !== selected || seq !== generation) return;
+  if (key !== selected || seq !== generation || serial !== refreshSerial)
+    return;
   globalState = g;
   for (const [jobKey, job] of manualJobs) {
     if (g.busy[jobKey]) continue;
@@ -593,7 +685,7 @@ async function refresh() {
       return;
     }
   }
-  if (seq !== generation) return;
+  if (seq !== generation || serial !== refreshSerial) return;
   const row = g.projects.find((p) => p.key === key);
   if (!row && (key || g.projects.length)) return select(key);
   if (!project && $("retry") && $("local").classList.contains("offline"))
@@ -609,11 +701,10 @@ async function refresh() {
   if (
     row &&
     project &&
-    !inspected &&
-    row.latest !== (report?.id || null) &&
+    row.latest !== (project.history[0]?.id || null) &&
     !g.busy[key]
   ) {
-    await select(key);
+    await select(key, inspected || null);
     return;
   }
   if (
@@ -637,16 +728,26 @@ async function polling() {
   }
   setTimeout(polling, Object.keys(globalState.busy).length ? 750 : 3500);
 }
-const saved = takeWorkspace();
+const targetRun = /^#run\/([\w-]{1,100})\/([1-9]\d{0,14})$/.exec(location.hash);
+const returning = takeWorkspace();
+const saved = targetRun ? null : returning;
 let first;
 try {
   first = localStorage.getItem("proof.project");
 } catch {}
 await select(
-  saved?.key ?? first,
-  saved?.inspected || null,
+  targetRun?.[1] ?? saved?.key ?? first,
+  targetRun ? Number(targetRun[2]) : saved?.inspected || null,
   undefined,
   false,
   saved,
 );
-polling();
+if (targetRun) {
+  history.replaceState(history.state, "", location.pathname);
+  if (targetRun[1] !== selected)
+    toast("요청한 프로젝트가 등록되어 있지 않습니다.");
+}
+// The first selection already fetched the registry. Avoid a second request
+// immediately after paint, except for recovery and jobs already in progress.
+if (project && !Object.keys(globalState.busy).length) setTimeout(polling, 3500);
+else polling();

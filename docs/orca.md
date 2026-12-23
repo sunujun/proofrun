@@ -58,6 +58,22 @@ proofrun orca check "$demo/normalize" "$demo/receipt"
 
 이번에는 **통합 테스트 2개가 모두 통과**합니다. 화면에서 **새로고침 → 최근 실행**을 열어 실패했던 조합과 비교하세요. **이 구성 선택**은 검사 대상만 다시 선택합니다. 이전 코드를 복원하지 않습니다.
 
+### 4. Flow와 Lab으로 개별 검사와 통합 검사 비교하기
+
+선택 실습입니다. 수정한 상태에서 실행하세요. Flow가 반환하는 `id`는 작업 번호이고, `flow check`가 반환하는 `run`은 이번 실행 번호입니다. 아래 명령에서는 이 두 번호와 Orca 통합 ID를 출력에서 바로 가져옵니다.
+
+```bash
+task=$(proofrun flow add "$demo/normalize" '이벤트 ID 대소문자 보존' --role Codex \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+proofrun flow check "$task" > "$demo/checked.json"
+proofrun orca check "$demo/normalize" "$demo/receipt" --json > "$demo/merged.json"
+run=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run"])' "$demo/checked.json")
+combined=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$demo/merged.json")
+proofrun lab --run "$run=confirm" --orca "$combined=confirm"
+```
+
+두 검사가 모두 통과했으므로 두 건 모두 결과 재확인(`confirm`)을 기대합니다. 출력된 평가 링크에서 원래 검사 결과로 이동해 보세요. 앞선 2단계의 실패 기록을 비교하려면 `proofrun lab --orca <ID>=correctness`에서 `<ID>` 전체를 그때 출력된 16자리 검증 ID로 바꿉니다. [실제 Fold 사례](fold-workflow.md)에서는 같은 작업의 실패와 수정 후 통과를 비교합니다.
+
 실습이 끝나면 아래 명령으로 병렬 검증 연결을 해제할 수 있습니다. 일반 프로젝트 등록과 실행 기록은 남습니다. 프로젝트를 지우려면 각 프로젝트의 **설정 → 등록 해제**를 이용하세요. 임시 폴더는 아래에서 출력한 경로를 확인한 뒤 필요할 때 정리하세요.
 
 ```bash

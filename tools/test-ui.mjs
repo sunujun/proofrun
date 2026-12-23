@@ -45,6 +45,8 @@ try {
     "ui-states",
     "qa-tools",
     "qa-results",
+    "large-results",
+    "workspace-races",
     "studio",
     "tool-journey",
   ];

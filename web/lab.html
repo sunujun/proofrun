@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Proofrun · 검증실</title>
+    <link rel="icon" href="/proof.svg" />
+    <link
+      rel="preload"
+      href="/kr.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script src="/appearance.js"></script>
+    <link rel="stylesheet" href="/workspace.css" />
+    <link rel="stylesheet" href="/lab.css" />
+    <script type="module" src="/lab.js"></script>
+  </head>
+  <body>
+    <div class="mast">
+      <div class="bound">
+        <a href="/" class="lab-logo" aria-label="Proofrun 프로젝트 검증"
+          ><span class="logo"></span>Proofrun</a
+        >
+        <div id="tabs"></div>
+        <div class="links">
+          <a href="/orca.html" id="orcaLink"
+            >Orca 병렬 검증
+            <svg class="ic" aria-hidden="true">
+              <use href="/lab-icons.svg#ArrowUpRight" /></svg
+          ></a>
+          <a href="/"
+            >프로젝트 검증
+            <svg class="ic"><use href="/lab-icons.svg#ArrowUpRight" /></svg></a
+          ><button id="theme" class="flat" aria-label="테마 전환"></button>
+        </div>
+      </div>
+    </div>
+    <div id="lab" class="bound" role="main"></div>
+    <dialog id="popup" aria-labelledby="dlgTitle"></dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>
