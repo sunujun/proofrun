@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import orca_api
 import project_api
 import review
 import workspace
@@ -17,6 +18,7 @@ import workspace
 async def lifespan(app):
     review.initialize()
     project_api.init()
+    orca_api.init()
     try:
         yield
     finally:
@@ -29,6 +31,7 @@ app.add_middleware(
 )
 busy = Lock()
 app.include_router(project_api.api)
+app.include_router(orca_api.api)
 
 
 @app.exception_handler(workspace.Invalid)

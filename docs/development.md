@@ -13,6 +13,8 @@
 | [perf_lab.py](../perf_lab.py) · [locale_audit.py](../locale_audit.py) · [handoff.py](../handoff.py) | 성능 비교, 번역 검사, 인계 문서 생성 |
 | [web/](../web/) | 브라우저에서 직접 불러오는 JavaScript, CSS, 글꼴과 아이콘 |
 | [review.py](../review.py) · [tools/fold-checks.mjs](../tools/fold-checks.mjs) | Fold 검증과 저장된 성능 표본 집계 |
+| [orca_cli.py](../orca_cli.py) · [orca_bridge.py](../orca_bridge.py) · [orca_new.py](../orca_new.py) · [orca_deps.py](../orca_deps.py) | 로컬 워크트리 조회, 생성, 의존성 준비와 CLI |
+| [orca_api.py](../orca_api.py) · [orca_merge.py](../orca_merge.py) | 연결과 검사 기록 테이블 생성, 임시 통합과 누락 검사 |
 
 ## DB 선택
 
@@ -35,6 +37,20 @@ DB에 임시 프로젝트와 검증 기록을 생성합니다. 별도 복제본�
 ```bash
 npx playwright install chromium
 node tools/test-ui.mjs
+```
+
+### Orca 병렬 검증
+
+[실습](orca.md#통합할-때만-실패하는-예제)에서 통합 실패와 통과를 한 번씩 기록한 후 연결 해제 전에 아래 명령을 실행하세요. 같은 서버와 포트를 사용해야 합니다. 브라우저 테스트는 기존 기록을 읽으며 작업을 새로 실행하지 않습니다.
+
+```bash
+node tests/orca-ui.mjs
+```
+
+서버나 Orca 앱을 띄우지 않고 API를 검사하려면 위에서 준비한 테스트 DB를 사용하세요. 다음 검사는 임시 Git 워크트리를 만들고, 개별 통과와 통합 실패, 수정 후 통과까지 확인합니다.
+
+```bash
+.venv/bin/python -m pytest -q tests/test_orca_api.py::test_full_path_and_offline_history
 ```
 
 ## 실제 서버 연동

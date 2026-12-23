@@ -245,14 +245,20 @@ def _git(root, *args, data=None, optional=False):
     return result.stdout
 
 
-def _prefix(root):
+def _git_marker(root):
     # A broken repository must not silently fall back to copying ignored files.
     for here in (root, *root.parents):
         marker = here / ".git"
         if marker.is_symlink():
             raise SnapshotError("심볼릭 링크로 연결된 .git은 지원하지 않습니다.")
         if marker.exists():
-            return _git(root, "rev-parse", "--show-prefix").removesuffix(b"\n")
+            return True
+    return False
+
+
+def _prefix(root):
+    if _git_marker(root):
+        return _git(root, "rev-parse", "--show-prefix").removesuffix(b"\n")
     return None
 
 
@@ -331,7 +337,7 @@ def _ungit(root):
                 yield (path / name).relative_to(root).as_posix()
 
 
-def _working_paths(root, prefix):
+def _working_paths(root, prefix, *, check_index=False):
     if prefix is None:
         if (
             (root / ".gitignore").is_symlink()
@@ -358,6 +364,7 @@ def _working_paths(root, prefix):
         raw = _git(
             root,
             "ls-files",
+            *(["-t"] if check_index else []),
             "--cached",
             "--others",
             "--exclude-standard",
@@ -367,6 +374,16 @@ def _working_paths(root, prefix):
         )
     seen = set()
     for entry in raw.split(b"\0"):
+        if check_index and entry:
+            tag, entry = entry[:2], entry[2:]
+            if tag == b"S ":
+                raise SnapshotError(
+                    "일부 파일만 체크아웃한 작업 폴더는 통합할 수 없습니다."
+                )
+            if tag == b"M ":
+                raise SnapshotError("작업 폴더에 해결하지 않은 Git 충돌이 있습니다.")
+            if tag not in (b"H ", b"? "):
+                raise SnapshotError("Git 인덱스 상태를 확인하세요.")
         name = _path(entry) if entry else None
         if name and name not in seen:
             seen.add(name)
@@ -414,11 +431,14 @@ def _signature(info):
 
 def _worktree(root, target=None):
     prefix = _prefix(root)
-    digest = hashlib.sha256()
-    if prefix is not None:
-        digest.update((_head(root) or "").encode())
+    head = _head(root) if prefix is not None else None
+    return _snapshot_paths(root, target, head, _working_paths(root, prefix))
+
+
+def _snapshot_paths(root, target, head, paths):
+    digest = hashlib.sha256((head or "").encode())
     total = count = 0
-    for name in _working_paths(root, prefix):
+    for name in paths:
         with _regular(root, name) as stream:
             if stream is None:
                 continue

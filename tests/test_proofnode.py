@@ -177,3 +177,25 @@ def test_malformed_report_is_actionable(tmp_path):
 def test_label_redaction(title):
     text = proofnode._label(title, 200)
     assert "sample-secret" not in text and "\u202e" not in text
+
+
+@pytest.mark.parametrize(
+    ("message", "hint"),
+    [
+        ("AssertionError: expected 12 to equal 42", "단언 실패"),
+        ("AssertionError: expected timeout but got success", "단언 실패"),
+        ("TypeError: cannot read property timeout of null", "TypeError"),
+        ("ReferenceError: unknown", "ReferenceError"),
+        ("Error: test timed out after 3000ms", "제한 시간"),
+        ("Error: STACK_TRACE_ERROR", "프로젝트에서 같은 테스트"),
+    ],
+)
+def test_vitest_runner_stack_does_not_override_test_error(tmp_path, message, hint):
+    raw = _sample("vitest")
+    raw["testResults"][0]["assertionResults"][2]["failureMessages"] = [
+        f"{message}\n    at /private/session/source.ts:1:2\n    at runWithTimeout (vitest/runner.js:1:2)"
+    ]
+    rows = proofnode._parse(tmp_path, "vitest", json.dumps(raw), 1)
+    result = next(row for row in rows if row["status"] == "failed")
+    assert hint in result["message"]
+    assert "/private/session" not in result["message"]

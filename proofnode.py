@@ -93,9 +93,18 @@ def _label(value: str, length: int) -> str:
 
 def _diagnosis(raw: str) -> str:
     # Do not save raw assert values, stack traces, file paths or user data.
-    raw = raw[:4096]
+    # Vitest includes runWithTimeout in ordinary assertion and type error stacks.
+    # The frame name says nothing about why the test failed.
+    raw = re.split(r"\n[ \t]*at\s+", raw[:4096], maxsplit=1)[0].strip()
+    assertion = "단언 실패 · 기대값과 실제 결과가 다릅니다."
     for pattern, hint in (
-        (r"timed? ?out|timeout", "테스트 제한 시간을 초과했습니다."),
+        (r"^ReferenceError\b", "ReferenceError · 참조한 값의 정의를 확인하세요."),
+        (r"^TypeError\b", "TypeError · 데이터의 타입과 빈 값을 확인하세요."),
+        (r"^AssertionError\b", assertion),
+        (
+            r"\btimed? ?out\b|\bTimeoutError\b|ERR_TEST_TIMEOUT",
+            "테스트 제한 시간을 초과했습니다.",
+        ),
         (
             r"cannot find module|ERR_MODULE_NOT_FOUND",
             "모듈을 찾을 수 없습니다. 설치 및 import 경로를 확인하세요.",
@@ -103,7 +112,7 @@ def _diagnosis(raw: str) -> str:
         (r"snapshot", "스냅샷 비교에 실패했습니다."),
         (r"ReferenceError", "ReferenceError · 참조한 값의 정의를 확인하세요."),
         (r"TypeError", "TypeError · 데이터의 타입과 빈 값을 확인하세요."),
-        (r"assert|expect|ERR_ASSERTION", "단언 실패 · 기대값과 실제 결과가 다릅니다."),
+        (r"assert|expect|ERR_ASSERTION", assertion),
     ):
         if re.search(pattern, raw, re.IGNORECASE):
             return hint

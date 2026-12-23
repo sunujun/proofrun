@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Proofrun · Orca 병렬 검증</title>
+    <link rel="icon" href="/proof.svg" />
+    <link
+      rel="preload"
+      href="/kr.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script src="/appearance.js"></script>
+    <link rel="stylesheet" href="/workspace.css" />
+    <link rel="stylesheet" href="/orca.css" />
+    <script type="module" src="/orca.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#report">검증 결과로 이동</a>
+    <div class="mast">
+      <div class="wrap">
+        <a href="/" class="brand"><span></span>Proofrun</a>
+        <a href="/" class="back"
+          ><svg class="ic" aria-hidden="true">
+            <use href="/icons.svg#ArrowLeft" /></svg
+          >프로젝트 검증</a
+        >
+        <button id="theme" class="flat" aria-label="테마 전환"></button>
+      </div>
+    </div>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1>Orca 병렬 검증</h1>
+          <p>
+            각 워크트리의 테스트를 실행한 뒤, 변경을 임시로 합쳐 한 번 더
+            검사합니다.
+          </p>
+        </div>
+        <div class="controls">
+          <button id="guide">
+            <svg class="ic" aria-hidden="true">
+              <use href="/icons.svg#CircleHelp" /></svg
+            >연결 방법
+          </button>
+          <button id="refresh">
+            <svg class="ic" aria-hidden="true">
+              <use href="/icons.svg#RefreshCw" /></svg
+            >새로고침
+          </button>
+        </div>
+      </div>
+      <div id="connection" hidden></div>
+      <p id="problem" role="alert" hidden></p>
+      <div id="welcome" hidden></div>
+      <div id="panels" hidden>
+        <section class="left">
+          <div class="heading">
+            <h2>검증할 작업</h2>
+            <span id="total"></span>
+          </div>
+          <div id="chooser"></div>
+          <div id="branches"></div>
+          <div id="shared"></div>
+          <button id="check" class="primary" disabled>통합 검증 실행</button>
+          <p class="warning">
+            연결한 프로젝트의 테스트가 이 컴퓨터의 사용자 권한으로 실행됩니다.
+            신뢰하는 코드만 선택하세요.
+          </p>
+        </section>
+        <div id="report" tabindex="-1"></div>
+        <section class="recent">
+          <h2>최근 실행</h2>
+          <div id="timeline"></div>
+        </section>
+      </div>
+      <span id="live" role="status">워크트리를 확인하고 있습니다.</span>
+    </main>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="summary">
+        <h2 id="heading"></h2>
+        <button id="close" class="flat" aria-label="닫기">✕</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div class="toast" id="toast" hidden role="status"></div>
+  </body>
+</html>

@@ -1,11 +1,20 @@
 #!/bin/bash
 set -eu
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT="$0"
+while [ -L "$SCRIPT" ]; do
+  TARGET="$(readlink "$SCRIPT")"
+  case "$TARGET" in
+    /*) SCRIPT="$TARGET" ;;
+    *) SCRIPT="$(dirname "$SCRIPT")/$TARGET" ;;
+  esac
+done
+ROOT="$(cd "$(dirname "$SCRIPT")" && pwd)"
 if [ ! -x "$ROOT/.venv/bin/python" ]; then
   printf 'Proofrun이 설치되지 않았습니다. %s 폴더에서 ./setup.sh 를 먼저 실행하세요.\n' "$ROOT" >&2
   exit 1
 fi
 case "${1:-}" in
+  orca) shift; exec "$ROOT/.venv/bin/python" "$ROOT/orca_cli.py" "$@" ;;
   perf) shift; exec "$ROOT/.venv/bin/python" "$ROOT/perf_lab.py" "$@" ;;
   locale) shift; exec "$ROOT/.venv/bin/python" "$ROOT/locale_audit.py" "$@" ;;
 esac
